@@ -141,7 +141,17 @@ fi
 [[ $EUID == 0 ]] \
 	|| die "Must be root"
 
-mkdir_or_die 0755 "$TMP_DIR"
+# The temporary directory holds the mounted target root, the LUKS header
+# backups and the uuid store, and the installer runs as root, so it must not be
+# readable by other users nor be a directory someone else prepared in the
+# world-writable /tmp.
+[[ ! -L $TMP_DIR ]] \
+	|| die "'$TMP_DIR' is a symlink; remove it and retry"
+mkdir_or_die 0700 "$TMP_DIR"
+[[ $(stat -c '%U' "$TMP_DIR") == root ]] \
+	|| die "'$TMP_DIR' exists but is not owned by root; remove it and retry"
+chmod 0700 "$TMP_DIR" \
+	|| die "Could not restrict permissions of '$TMP_DIR'"
 
 case "$ACTION" in
 	"chroot")  main_chroot "$CHROOT_DIR" "${CHROOT_COMMAND[@]}" ;;

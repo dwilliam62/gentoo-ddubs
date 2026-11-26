@@ -447,7 +447,17 @@ function check_wanted_programs() {
 				elog "On an Arch live-stick you need the archzfs repository and some tools and modifications to use zfs."
 				elog "There is an automated installer available at https://raw.githubusercontent.com/eoli3n/archiso-zfs/master/init."
 				if ask "Do you want to automatically download and execute this zfs installation script?"; then
-					curl -s "https://raw.githubusercontent.com/eoli3n/archiso-zfs/master/init" | bash
+					# Fetch it to a file first: piping curl into bash hides HTTP
+					# errors (an error page gets executed) and the exit status of
+					# the script itself.
+					local archzfs_init
+					archzfs_init="$(mktemp)" \
+						|| die "Could not create a temporary file"
+					curl -fsSL -o "$archzfs_init" "https://raw.githubusercontent.com/eoli3n/archiso-zfs/master/init" \
+						|| die "Could not download the archiso-zfs init script"
+					elog "Saved the script to '$archzfs_init' (sha256 $(sha256sum "$archzfs_init" | cut -d' ' -f1))"
+					bash "$archzfs_init" \
+						|| die "The archiso-zfs init script failed"
 				fi
 			fi
 

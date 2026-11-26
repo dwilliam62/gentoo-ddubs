@@ -13,8 +13,17 @@ function sync_time() {
 		# See https://github.com/oddlama/gentoo-install/pull/122
 		try chronyd -q
 	else
-		# why am I doing this?
-		try date -s "$(curl -sI http://example.com | grep -i ^date: | cut -d' ' -f3-)"
+		# The Date header is GMT, so it has to be set in UTC rather than in the
+		# live environment's timezone, and plain http let anyone on the path
+		# choose the clock the whole installation then trusts.
+		local remote_date
+		remote_date="$(curl -fsSI https://example.com \
+			| grep -i '^date:' | cut -d' ' -f3- || true)"
+		if [[ -n $remote_date ]]; then
+			try env TZ=UTC date -s "$remote_date"
+		else
+			ewarn "Could not fetch the current time from the network"
+		fi
 	fi
 
 	einfo "Current date: $(LANG=C date)"

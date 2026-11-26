@@ -106,7 +106,11 @@ function configure_portage() {
 	fi
 
 	if [[ $ENABLE_BINPKG == "true" ]]; then
-		echo 'FEATURES="getbinpkg binpkg-request-signature"' >> /etc/portage/make.conf
+		# make.conf is sourced as shell, so refer to the existing value instead
+		# of writing a second FEATURES assignment, which would replace whatever
+		# the stage3 or a drop-in already enabled.
+		# shellcheck disable=SC2016 # the expression must reach make.conf literally
+		echo 'FEATURES="${FEATURES-} getbinpkg binpkg-request-signature"' >> /etc/portage/make.conf
 		getuto
 		chmod 644 /etc/portage/gnupg/pubring.kbx
 	fi
