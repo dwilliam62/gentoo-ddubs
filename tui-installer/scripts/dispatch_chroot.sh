@@ -6,6 +6,7 @@ set -uo pipefail
 
 # Source the systems profile
 set +u
+# shellcheck source=/dev/null
 source /etc/profile
 set -u
 
@@ -13,7 +14,8 @@ set -u
 umask 0077
 
 # Export variables (used to determine processor count by some applications)
-export NPROC="$(nproc || echo 2)"
+NPROC="$(nproc || echo 2)"
+export NPROC
 export NPROC_ONE="$((NPROC + 1))"
 
 # Set default makeflags and emerge flags for parallel emerges

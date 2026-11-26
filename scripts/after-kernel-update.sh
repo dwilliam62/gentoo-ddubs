@@ -244,7 +244,56 @@ if [ "$CHECK_ONLY" = true ]; then
   exit 1
 fi
 
+# eclean-kernel imports dev-python/zstandard to read a zstd-compressed initramfs,
+# and that extension links the system libzstd. After app-arch/zstd is upgraded
+# the extension still calls symbols the new library dropped (zstd 1.6.0 removed
+# ZSTD_copyCCtx), so the import fails and eclean-kernel aborts with:
+#   ImportError: .../_cffi...so: undefined symbol: ZSTD_copyCCtx
+# Prints the ImportError line and returns 0 when the import is broken.
+zstandard_import_error() {
+  local err
+  err="$(python3 -c 'import zstandard' 2>&1)" && return 1
+  printf '%s\n' "$err" | tail -n 1
+}
+
+# True when the zstandard module is installed at all, so a host whose
+# eclean-kernel was built without the zstd USE flag is left untouched.
+zstandard_installed() {
+  python3 -c 'import importlib.util, sys; sys.exit(0 if importlib.util.find_spec("zstandard") else 1)' >/dev/null 2>&1
+}
+
+# Rebuilds dev-python/zstandard in place when its extension no longer matches
+# the installed libzstd. Built from source on purpose: a binhost package can
+# have been built against the previous libzstd and keep the stale symbol.
+repair_zstandard_if_broken() {
+  local err
+  command -v python3 >/dev/null 2>&1 || return 0
+  zstandard_installed || return 0
+  err="$(zstandard_import_error)" || return 0
+  warn "dev-python/zstandard cannot be imported, so zstd initramfs cannot be read: ${err}"
+
+  if ! command -v emerge >/dev/null 2>&1; then
+    warn "Rebuild it manually with: emerge --oneshot --usepkg=n dev-python/zstandard"
+    return 1
+  fi
+
+  log "Rebuilding dev-python/zstandard from source..."
+  if ! emerge --oneshot --ask=n --getbinpkg=n --usepkg=n dev-python/zstandard; then
+    warn "Rebuild failed. Fix it with: emerge --oneshot --usepkg=n dev-python/zstandard"
+    return 1
+  fi
+
+  if err="$(zstandard_import_error)"; then
+    warn "dev-python/zstandard still fails to import: ${err}"
+    return 1
+  fi
+  log "dev-python/zstandard rebuilt; zstd initramfs can be read again."
+  return 0
+}
+
 prune_kernels_missing_modules
+
+repair_zstandard_if_broken || true
 
 log "Pruning old kernels (keeping ${KEEP_KERNELS}, layout=${eclean_layout})..."
 eclean_args=(-n "$KEEP_KERNELS" -d)
@@ -253,7 +302,14 @@ eclean_args=(-n "$KEEP_KERNELS" -d)
 if [ "$eclean_layout" != "auto" ]; then
   eclean_args=(-L "$eclean_layout" "${eclean_args[@]}")
 fi
-eclean-kernel "${eclean_args[@]}"
+# Pruning is retention housekeeping: a broken eclean-kernel (or a bare Python
+# install missing its dependencies) must not stop the GRUB config from being
+# regenerated for the kernel that was just installed.
+prune_failed=false
+if ! eclean-kernel "${eclean_args[@]}"; then
+  prune_failed=true
+  warn "eclean-kernel failed; old kernels were left in /boot. GRUB is still regenerated below."
+fi
 
 latest_kernel="$(latest_boot_kernel_version)"
 verify_latest_kernel_artifacts "$latest_kernel"
@@ -272,5 +328,9 @@ else
   verify_grub_cfg_contains_latest "$latest_kernel"
 fi
 
-log "Done. Latest kernel validated: ${latest_kernel}"
+if [ "$prune_failed" = true ]; then
+  log "Done. Latest kernel validated: ${latest_kernel} (kernel pruning failed; fix eclean-kernel and rerun)"
+else
+  log "Done. Latest kernel validated: ${latest_kernel}"
+fi
 

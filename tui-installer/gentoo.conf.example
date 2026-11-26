@@ -267,6 +267,12 @@ STAGE3_VARIANT="systemd"
 STAGE3_BASENAME="stage3-$GENTOO_ARCH-$STAGE3_VARIANT"
 # The stage3 tarball to download and bootstrap (for edge cases where specific tarball names are required, such as for x32 architecture or x86 sub-architectures)
 STAGE3_BASENAME_CUSTOM=$([[ $STAGE3_VARIANT == *x32* ]] && echo "stage3-$STAGE3_VARIANT" || echo "stage3-$GENTOO_SUBARCH-$STAGE3_VARIANT")
+# The stage3 .DIGESTS signature is verified against a fixed list of Release
+# Engineering key fingerprints. The default list is the two keys published at
+# https://www.gentoo.org/downloads/signatures ; if the installer refuses an
+# unexpected key after a rotation, set the new primary fingerprints here,
+# separated by spaces. Leave commented to use the built-in defaults.
+#STAGE3_GPG_FINGERPRINTS="13EBBDBEDE7A12775DFDB1BABB572E0E2D182910 D99EAC7379A850BCE47DA5F29E6438C817072058"
 # Automatically set to true, if the stage3 tarball is based on systemd. In this case
 # we need to use slightly different utilities to setup the base system.
 SYSTEMD=$([[ $STAGE3_VARIANT == *systemd* ]] && echo "true" || echo "false")

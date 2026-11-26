@@ -47,6 +47,9 @@ trap 'kill "$GENTOO_INSTALL_REPO_SCRIPT_PID"' INT
 
 ACTION=""
 CONFIG="$GENTOO_INSTALL_REPO_DIR/gentoo.conf"
+# Optional command for --chroot <DIR> [CMD...]; when empty, an interactive
+# shell is started inside the chroot instead.
+CHROOT_COMMAND=()
 
 while [[ $# -gt 0 ]]; do
 	case "$1" in
@@ -71,6 +74,8 @@ while [[ $# -gt 0 ]]; do
 			exit 0
 			;;
 		"-c"|"--config")
+			[[ -n ${2-} ]] \
+				|| die "Option '$1' requires a configuration file argument"
 			[[ -f "$2" ]] \
 				|| die "Config file not found: '$2'"
 			CONFIG="$(cd "$ACTUAL_WORKING_DIRECTORY" && realpath --relative-to="$GENTOO_INSTALL_REPO_DIR" "$2" 2>/dev/null)" || die "Could not determine realpath to config"
@@ -78,16 +83,26 @@ while [[ $# -gt 0 ]]; do
 			;;
 		"-R"|"--chroot")
 			[[ -z $ACTION ]] || die "Multiple actions given"
+			[[ -n ${2-} ]] \
+				|| die "Option '$1' requires a directory argument"
 			ACTION="chroot"
 			CHROOT_DIR="$2"
 			[[ -e "$CHROOT_DIR" ]] || die "Chroot directory not found: '$CHROOT_DIR'"
-			shift
+			# Everything after the directory is the command to run in the chroot.
+			shift 2
+			CHROOT_COMMAND=("$@")
+			break
 			;;
 		"-i"|"--install")
 			[[ -z $ACTION ]] || die "Multiple actions given"
 			ACTION="install"
 			;;
 		"__install_gentoo_in_chroot")
+			# Internal action, dispatched by dispatch_chroot.sh inside the new
+			# system. Running it on the host would clear the root password and
+			# emerge into the live environment.
+			[[ ${EXECUTED_IN_CHROOT-false} == "true" ]] \
+				|| die "The internal action '__install_gentoo_in_chroot' may only be used inside the chroot"
 			ACTION="__install_gentoo_in_chroot"
 			;;
 		*) die "Invalid option '$1'" ;;
@@ -129,7 +144,7 @@ fi
 mkdir_or_die 0755 "$TMP_DIR"
 
 case "$ACTION" in
-	"chroot")  main_chroot "$CHROOT_DIR" "$@" ;;
+	"chroot")  main_chroot "$CHROOT_DIR" "${CHROOT_COMMAND[@]}" ;;
 	"install") main_install "$@" ;;
 	"__install_gentoo_in_chroot") main_install_gentoo_in_chroot "$@" ;;
 	*) die "Invalid action '$ACTION'" ;;

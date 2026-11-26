@@ -61,6 +61,23 @@ function ask() {
 	done
 }
 
+# Like ask, but an empty answer means 'no'. Use this for anything destructive,
+# so a stray Enter cannot wipe a disk.
+function ask_no() {
+	local response
+	while true; do
+		flush_stdin
+		read -r -p "$* (y/N) " response \
+			|| die "Error in read"
+		case "${response,,}" in
+			'') return 1 ;;
+			y|yes) return 0 ;;
+			n|no) return 1 ;;
+			*) continue ;;
+		esac
+	done
+}
+
 function try() {
 	local response
 	local cmd_status
@@ -228,14 +245,14 @@ function create_resolve_entry() {
 	local type="$2"
 	local arg="${3,,}"
 
-	DISK_ID_TO_RESOLVABLE[$id]="$type:$arg"
+	DISK_ID_TO_RESOLVABLE["$id"]="$type:$arg"
 }
 
 function create_resolve_entry_device() {
 	local id="$1"
 	local dev="$2"
 
-	DISK_ID_TO_RESOLVABLE[$id]="device:$dev"
+	DISK_ID_TO_RESOLVABLE["$id"]="device:$dev"
 }
 
 # Returns the basename of the device, if its path starts with /dev/disk/by-id/
@@ -310,7 +327,7 @@ function parse_arguments() {
 			continue
 		fi
 
-		arguments[$key]="$value"
+		arguments["$key"]="$value"
 	done
 
 	declare -A allowed_keys

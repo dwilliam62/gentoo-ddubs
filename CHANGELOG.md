@@ -4,6 +4,25 @@ All notable changes to this project will be documented in this file.
 
 ## Nov 2026
 
+- Hardened `tui-installer` (vendored from `oddlama/gentoo-install`)
+  - `disk_create_luks` and `disk_create_gpt` referenced `$id` without ever assigning it, so any LUKS layout aborted with `id: unbound variable` after `cryptsetup luksFormat` and before the header backup; the id is now taken from the action's own arguments, and the header backup falls back to the new id when the container is created on a raw device
+  - an empty answer to "Do you really want to apply this disk configuration?" meant yes, so one stray Enter wiped every listed disk; the prompt now defaults to no via the new `ask_no`
+  - the stage3 tarball is downloaded and signature-checked before the disks are touched, instead of afterwards: a mirror outage or an invalid signature used to leave the machine wiped with no operating system
+  - a failed tarball or `.DIGESTS` download, or a mirror that lists no matching tarball, now aborts with the URL; previously `wget` failures were ignored and the empty name from an unmatched file listing was passed on as a broken request, so the install carried on and failed later at extraction. The accepted fingerprints are documented in `gentoo.conf.example`
+  - `--chroot <DIR> [CMD...]` now runs `CMD...` inside the chroot; every argument after the directory used to be rejected as `Invalid option`, and `--chroot` without a directory crashed with `$2: unbound variable` instead of a usage error (same guard for `-c/--config`)
+  - `__install_gentoo_in_chroot` is now rejected unless `EXECUTED_IN_CHROOT=true`, so running it directly as root can no longer clear the live system's root password and emerge into the live environment
+  - the LUKS passphrase is unset before the in-chroot phase, so `emerge` and every build job no longer inherit `GENTOO_INSTALL_ENCRYPTION_KEY` for the whole installation
+  - the stage3 `.DIGESTS` signature is verified in a throwaway keyring, and the fetched key must match a pinned Release Engineering fingerprint (`13EB…2910` weekly key or `D99E…72058` release key, overridable via `STAGE3_GPG_FINGERPRINTS` in `gentoo.conf`); before, whatever key already sat in the caller's keyring could vouch for the tarball
+  - if the install aborts between clearing and setting the root password, an `EXIT` trap locks the target's root account again instead of leaving it passwordless (and thus reachable over ssh)
+  - `tests/shellcheck.sh` now also lints `scripts/dispatch_chroot.sh`, which the chroot `exec`s but nothing sources, and no longer hides the first failing check behind the last
+- `update.sh` reports which packages failed to merge
+  - The apply log was deleted immediately after the pipeline, before the failure branch read it, so `failed_packages_from_log` always parsed a missing file; `--keep-going` runs that merged most of `@world` ended with `Update failed. No post-update report generated.` and no `Post-Update-*-Report.md`
+  - The log is now removed after the failure branch has read it, so a partial run lists the failed atoms and records them under `Failed Packages` in the report
+- `after-kernel-update.sh` survives a broken `dev-python/zstandard`
+  - The 2026-11-25 `--apply` run pulled `app-arch/zstd` 1.6.0, which dropped the deprecated `ZSTD_copyCCtx`; the installed `zstandard` extension had been built against 1.5.7, so `eclean-kernel` aborted with `ImportError: .../_cffi...so: undefined symbol: ZSTD_copyCCtx` and `update.sh` ended with `after-kernel-update.sh failed`
+  - The script now recognises that import failure, rebuilds `dev-python/zstandard` in place and continues; it builds from source (`--getbinpkg=n --usepkg=n`) because the binhost package was built against the previous libzstd as well and reinstalling it changed nothing
+  - A broken extension is only rebuilt when `zstandard` is installed at all, so hosts whose `eclean-kernel` lacks the `zstd` USE flag are untouched
+  - `eclean-kernel` failing is now a warning, not a fatal error: pruning is retention housekeeping and must not stop `/usr/src/linux` and `grub.cfg` from being updated for the kernel that was just installed (the previous run exited before regenerating GRUB)
 - Waybar no longer dies silently on a bad include
   - A zero-byte `~/.config/hypr/waybar/UserModules` made jsoncpp fail with `Error parsing JSON: * Line 1, Column 1`; Waybar exits before drawing anything, the message names no file, and the only visible symptom is "no bar"
   - New `scripts/check-waybar-config.sh` resolves the config's `include` list and names the file that is empty, missing or invalid, accepting the comments and trailing commas jsoncpp allows so it never reports a document Waybar itself accepts

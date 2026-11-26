@@ -196,9 +196,10 @@ function disk_create_gpt() {
 	fi
 
 	local device
+	local id="${arguments[id]-}"
 	local device_desc=""
 	if [[ -v arguments[id] ]]; then
-		device="$(resolve_device_by_id "${arguments[id]}")"
+		device="$(resolve_device_by_id "$id")"
 		device_desc="$device ($id)"
 	else
 		device="${arguments[device]}"
@@ -333,9 +334,12 @@ function disk_create_luks() {
 	fi
 
 	local device
+	# Named after the operand id where given, so the header backup still gets a
+	# useful name when the container is created on a raw device instead.
+	local id="${arguments[id]:-${arguments[new_id]}}"
 	local device_desc=""
 	if [[ -v arguments[id] ]]; then
-		device="$(resolve_device_by_id "${arguments[id]}")"
+		device="$(resolve_device_by_id "$id")"
 		device_desc="$device ($id)"
 	else
 		device="${arguments[device]}"
@@ -751,7 +755,7 @@ function apply_disk_configuration() {
 		ewarn "and closing opened luks volumes if applicable for all relevant devices."
 		ewarn "Otherwise, automatic partitioning may fail."
 	fi
-	ask "Do you really want to apply this disk configuration?" \
+	ask_no "Do you really want to apply this disk configuration?" \
 		|| die "Aborted"
 	countdown "Applying in " 5
 
@@ -844,7 +848,11 @@ function download_stage3() {
 	# Parse output for correct filename
 	CURRENT_STAGE3="$(grep -o "\"${STAGE3_BASENAME_FINAL}-[0-9A-Z]*.tar.xz\"" <<< "$CURRENT_STAGE3" \
 		| sort -u | head -1)" \
-		|| die "Could not parse list of tarballs"
+		|| die "No '${STAGE3_BASENAME_FINAL}-*.tar.xz' tarball listed at '$STAGE3_RELEASES'"
+	# The pipeline above succeeds even when it matches nothing, so an empty
+	# result has to be rejected explicitly before it reaches wget.
+	[[ -n $CURRENT_STAGE3 ]] \
+		|| die "No '${STAGE3_BASENAME_FINAL}-*.tar.xz' tarball listed at '$STAGE3_RELEASES'"
 	# Strip quotes
 	CURRENT_STAGE3="${CURRENT_STAGE3:1:-1}"
 	# File to indiciate successful verification
@@ -857,20 +865,64 @@ function download_stage3() {
 		einfo "$STAGE3_BASENAME_FINAL tarball already downloaded and verified"
 	else
 		einfo "Downloading $STAGE3_BASENAME_FINAL tarball"
-		download "$STAGE3_RELEASES/${CURRENT_STAGE3}" "${CURRENT_STAGE3}"
-		download "$STAGE3_RELEASES/${CURRENT_STAGE3}.DIGESTS" "${CURRENT_STAGE3}.DIGESTS"
+		download "$STAGE3_RELEASES/${CURRENT_STAGE3}" "${CURRENT_STAGE3}" \
+			|| die "Could not download '${CURRENT_STAGE3}' from '$STAGE3_RELEASES'"
+		download "$STAGE3_RELEASES/${CURRENT_STAGE3}.DIGESTS" "${CURRENT_STAGE3}.DIGESTS" \
+			|| die "Could not download '${CURRENT_STAGE3}.DIGESTS' from '$STAGE3_RELEASES'"
 
-		# Import gentoo keys
-		einfo "Importing gentoo gpg key"
+		# Import gentoo keys into a keyring of our own, so a key that already
+		# sits in the caller's keyring cannot vouch for the tarball, and the
+		# fetched key does not end up in the caller's keyring either.
+		info "Importing gentoo gpg key"
 		local GENTOO_GPG_KEY="$TMP_DIR/gentoo-keys.gpg"
 		download "https://gentoo.org/.well-known/openpgpkey/hu/wtktzo4gyuhzu8a4z5fdj3fgmr1u6tob?l=releng" "$GENTOO_GPG_KEY" \
 			|| die "Could not retrieve gentoo gpg key"
-		gpg --quiet --import < "$GENTOO_GPG_KEY" \
+		local GENTOO_GNUPGHOME="$TMP_DIR/gnupg"
+		mkdir -p "$GENTOO_GNUPGHOME" \
+			|| die "Could not create '$GENTOO_GNUPGHOME'"
+		chmod 0700 "$GENTOO_GNUPGHOME" \
+			|| die "Could not restrict permissions of '$GENTOO_GNUPGHOME'"
+		gpg --quiet --batch --homedir "$GENTOO_GNUPGHOME" --import < "$GENTOO_GPG_KEY" \
 			|| die "Could not import gentoo gpg key"
 
+		# Only trust keys we know. The default list is the set of Release
+		# Engineering keys published at
+		# https://www.gentoo.org/downloads/signatures ; set
+		# STAGE3_GPG_FINGERPRINTS in gentoo.conf when RelEng rotates them.
+		local -a allowed_fingerprints
+		if [[ -n ${STAGE3_GPG_FINGERPRINTS-} ]]; then
+			read -r -a allowed_fingerprints <<< "$STAGE3_GPG_FINGERPRINTS"
+		else
+			allowed_fingerprints=(
+				13EBBDBEDE7A12775DFDB1BABB572E0E2D182910 # Automated Weekly Release Key
+				D99EAC7379A850BCE47DA5F29E6438C817072058 # Release Signing Key
+			)
+		fi
+		local -a imported_fingerprints=()
+		# Only the primary fingerprints are pinned, and gpg reports them in
+		# the 'fpr' record that follows each 'pub' record.
+		mapfile -t imported_fingerprints < <(gpg --quiet --batch --homedir "$GENTOO_GNUPGHOME" \
+			--with-colons --fingerprint --list-keys 2>/dev/null \
+			| awk -F: '$1 == "pub" { pub = 1 } pub && $1 == "fpr" { print $10; pub = 0 }')
+		[[ ${#imported_fingerprints[@]} -gt 0 ]] \
+			|| die "No gentoo release key could be imported"
+		local -a unknown_fingerprints=()
+		local fingerprint allowed
+		for fingerprint in "${imported_fingerprints[@]}"; do
+			local known=false
+			for allowed in "${allowed_fingerprints[@]}"; do
+				[[ $fingerprint == "$allowed" ]] \
+					&& known=true
+			done
+			[[ $known == "true" ]] \
+				|| unknown_fingerprints+=("$fingerprint")
+		done
+		[[ ${#unknown_fingerprints[@]} -eq 0 ]] \
+			|| die "Refusing to trust unexpected gentoo release key(s): ${unknown_fingerprints[*]}. Compare with https://www.gentoo.org/downloads/signatures and set STAGE3_GPG_FINGERPRINTS accordingly."
+
 		# Verify DIGESTS signature
-		einfo "Verifying tarball signature"
-		gpg --quiet --verify "${CURRENT_STAGE3}.DIGESTS" \
+		info "Verifying tarball signature"
+		gpg --quiet --homedir "$GENTOO_GNUPGHOME" --verify "${CURRENT_STAGE3}.DIGESTS" \
 			|| die "Signature of '${CURRENT_STAGE3}.DIGESTS' invalid!"
 
 		# Check hashes

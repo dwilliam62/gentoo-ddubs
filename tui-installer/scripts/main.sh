@@ -7,8 +7,10 @@ source "$GENTOO_INSTALL_REPO_DIR/scripts/protection.sh" || exit 1
 
 function install_stage3() {
 	prepare_installation_environment
-	apply_disk_configuration
+	# Fetch and verify the stage3 before touching any disk, so a mirror outage or
+	# an invalid signature cannot leave the machine wiped with nothing to install.
 	download_stage3
+	apply_disk_configuration
 	extract_stage3
 }
 
@@ -384,6 +386,10 @@ function generate_fstab() {
 function main_install_gentoo_in_chroot() {
 	[[ $# == 0 ]] || die "Too many arguments"
 
+	# The key is only needed to validate the configuration before the chroot
+	# starts; it must not be inherited by emerge and every build job.
+	unset GENTOO_INSTALL_ENCRYPTION_KEY
+
 	maybe_exec 'before_install'
 
 	# Remove the root password, making the account accessible for automated
@@ -391,6 +397,21 @@ function main_install_gentoo_in_chroot() {
 	einfo "Clearing root password"
 	passwd -d root \
 		|| die "Could not change root password"
+
+	# Until the password step below has run, an abort would leave the target
+	# with a passwordless root account, which is remote login access for anyone
+	# once the machine boots with sshd enabled. Lock it again on abnormal exit.
+	ROOT_ACCOUNT_HANDLED=false
+	function relock_root_on_exit() {
+		local status=$?
+		if [[ $status -ne 0 && $ROOT_ACCOUNT_HANDLED != "true" ]]; then
+			ewarn "Installation did not complete, locking the root account again"
+			passwd -l root \
+				|| ewarn "Could not lock root, do it manually before booting ('passwd -l root')"
+		fi
+		return "$status"
+	}
+	trap relock_root_on_exit EXIT
 
 	# Sync portage
 	einfo "Syncing portage tree"
@@ -579,6 +600,7 @@ EOF
 		try passwd -d root
 		ewarn "Root password cleared, set one as soon as possible!"
 	fi
+	ROOT_ACCOUNT_HANDLED=true
 
 	# If configured, change to gentoo testing at the last moment.
 	# This is to ensure a smooth installation process. You can deal

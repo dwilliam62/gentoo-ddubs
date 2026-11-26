@@ -14,6 +14,14 @@ function get_source_dir() {
 	echo -n "$(realpath "$(dirname "${source}")")"
 }
 
-cd "$(get_source_dir)/.."
-shellcheck -s bash --check-sourced --external-sources ./install
-shellcheck -s bash --check-sourced --external-sources ./configure
+cd "$(get_source_dir)/.." || exit 1
+
+# ./install and ./configure source the remaining scripts, so --check-sourced
+# covers utils.sh, config.sh, functions.sh and main.sh through them.
+# dispatch_chroot.sh is exec'd inside the chroot and never sourced, so it has to
+# be listed on its own.
+status=0
+for file in ./install ./configure ./scripts/dispatch_chroot.sh; do
+	shellcheck -s bash --check-sourced --external-sources "$file" || status=1
+done
+exit $status

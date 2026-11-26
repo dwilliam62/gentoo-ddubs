@@ -640,7 +640,6 @@ main() {
       emerge "${EMERGE_UPDATE[@]}" 2>&1 | tee "$apply_log" || status=$?
     fi
   fi
-  rm -f "$apply_log"
 
   if [ "$status" -ne 0 ]; then
     # --keep-going means most of @world may have merged; keep a record of what
@@ -657,6 +656,7 @@ main() {
     rm -f "$apply_log" "$failures_file"
     exit 1
   fi
+  rm -f "$apply_log"
 
   update_oxwm_repo
 
