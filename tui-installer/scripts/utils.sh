@@ -385,6 +385,48 @@ function has_program() {
 	return 0
 }
 
+# Prepares the archzfs repository on an Arch live-stick.
+# The archiso-zfs helper would do this itself, but it trusts the archzfs key by
+# its 8 character short id (F75D9D76), which anybody can collide on a keyserver,
+# and it appends plain http mirrors. Doing it here pins the key by its full
+# fingerprint and uses https only; the helper then finds the repository already
+# configured (`pacman -Sl archzfs` succeeds) and skips its own init.
+# The pacman configuration can be overridden with PACMAN_CONF when testing.
+function setup_archzfs_repository() {
+	local pacman_conf="${PACMAN_CONF:-/etc/pacman.conf}"
+	local server
+
+	[[ -d "/etc/pacman.d/gnupg" ]] \
+		|| pacman-key --init \
+		|| die "Could not initialize the pacman keyring"
+
+	elog "Retrieving the archzfs signing key $ARCHZFS_GPG_FINGERPRINT"
+	pacman-key --recv-keys "$ARCHZFS_GPG_FINGERPRINT" \
+		|| die "Could not retrieve the archzfs signing key $ARCHZFS_GPG_FINGERPRINT"
+	# The fingerprint is the whole point: it is what identifies the key, so
+	# this cannot silently sign a key that merely shares a short id with it.
+	pacman-key --finger "$ARCHZFS_GPG_FINGERPRINT" \
+		|| die "The retrieved key does not have the expected fingerprint $ARCHZFS_GPG_FINGERPRINT"
+	pacman-key --lsign-key "$ARCHZFS_GPG_FINGERPRINT" \
+		|| die "Could not locally sign the archzfs signing key"
+
+	if ! grep -qE '^[[:space:]]*\[archzfs\]' "$pacman_conf"; then
+		{
+			echo
+			echo "[archzfs]"
+			echo "SigLevel = Required"
+			for server in "${ARCHZFS_PACMAN_SERVERS[@]}"; do
+				echo "Server = $server"
+			done
+		} >> "$pacman_conf" \
+			|| die "Could not add the archzfs repository to $pacman_conf"
+	fi
+
+	elog "Synchronizing the archzfs repository"
+	pacman -Sy --noconfirm \
+		|| die "Could not synchronize the archzfs repository"
+}
+
 function check_wanted_programs() {
 	local missing_required=()
 	local missing_wanted=()
@@ -447,6 +489,8 @@ function check_wanted_programs() {
 				elog "On an Arch live-stick you need the archzfs repository and some tools and modifications to use zfs."
 				elog "There is an automated installer available at $ARCHISO_ZFS_INIT_URL"
 				if ask "Do you want to automatically download and execute this zfs installation script?"; then
+					setup_archzfs_repository
+
 					# Fetch it to a file first: piping curl into bash hides HTTP
 					# errors (an error page gets executed) and the exit status of
 					# the script itself. The URL is pinned to a reviewed commit

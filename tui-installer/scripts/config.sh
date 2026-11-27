@@ -23,6 +23,16 @@ LUKS_HEADER_BACKUP_DIR="$TMP_DIR/luks-headers"
 # upstream script has been looked at again.
 ARCHISO_ZFS_INIT_URL="https://raw.githubusercontent.com/eoli3n/archiso-zfs/01427bd8a29333868dd048e6de41f59f8ededb5b/init"
 
+# Full fingerprint of the key that signs the archzfs repository database and
+# packages (the archiso-zfs helper only knows the collidable short id
+# F75D9D76, not the full fingerprint).
+ARCHZFS_GPG_FINGERPRINT="DDF7DB817396A49B2A2723F7403BD972F75D9D76"
+# https-only mirrors for the archzfs repository, in failover order.
+ARCHZFS_PACMAN_SERVERS=(
+	"https://archzfs.com/archzfs/x86_64"
+	"https://mirror.sum7.eu/archlinux/archzfs/archzfs/x86_64"
+)
+
 # Flag to track usage of raid (needed to check for mdadm existence)
 USED_RAID=false
 # Flag to track usage of luks (needed to check for cryptsetup existence)
