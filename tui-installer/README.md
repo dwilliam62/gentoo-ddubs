@@ -29,6 +29,13 @@ haven't done so already.
 
 First, boot into a live environment of your choice. I recommend using an [Arch Linux](https://www.archlinux.org/download/) live ISO,
 as the installer will then be able to automatically download required programs or setup ZFS support on the fly.
+
+ZFS as the root filesystem needs a live environment that can create the pool, and Gentoo's install media
+don't ship the zfs kernel module. For a ZFS installation, boot an Arch live ISO: `pacman` and `pacman-key`
+are used there - in the live environment only, never on the installed system - to add the archzfs repository
+with a pinned key fingerprint and https-only mirrors. The installed system gets `sys-fs/zfs` and
+`sys-fs/zfs-kmod` from portage like any other package.
+
 Afterwards, proceed with the following steps:
 
 ```bash

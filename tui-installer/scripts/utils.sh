@@ -396,6 +396,12 @@ function setup_archzfs_repository() {
 	local pacman_conf="${PACMAN_CONF:-/etc/pacman.conf}"
 	local server
 
+	# This is only called from the pacman branch of check_wanted_programs, and
+	# pacman-key ships in the same package, so this is purely about the error
+	# message saying what is missing.
+	type pacman-key &>/dev/null \
+		|| die "pacman is present, but pacman-key is not, so the archzfs repository cannot be set up"
+
 	[[ -d "/etc/pacman.d/gnupg" ]] \
 		|| pacman-key --init \
 		|| die "Could not initialize the pacman keyring"
@@ -519,6 +525,9 @@ function check_wanted_programs() {
 				if [[ "$program" == "ntpd" ]]; then
 					elog "Installing ntpd using emerge..."
 					emerge --ask ntp || die "Failed to install ntpd."
+				elif [[ "$program" == "zfs" ]]; then
+					elog "zfs cannot be installed automatically on a Gentoo live medium."
+					elog "Boot a live medium that already provides the zfs module (an Arch live-stick gets it set up by this installer)."
 				else
 					elog "You need to manually install $program."
 				fi
