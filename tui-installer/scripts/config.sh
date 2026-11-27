@@ -17,6 +17,12 @@ UUID_STORAGE_DIR="$TMP_DIR/uuids"
 # Backup dir for luks headers
 LUKS_HEADER_BACKUP_DIR="$TMP_DIR/luks-headers"
 
+# The archiso-zfs helper that is offered on an Arch live-stick when zfs is
+# missing. Pinned to a commit (eoli3n/archiso-zfs, 2024-11-18) so a run cannot
+# execute different code than the one that was reviewed; bump the hash when the
+# upstream script has been looked at again.
+ARCHISO_ZFS_INIT_URL="https://raw.githubusercontent.com/eoli3n/archiso-zfs/01427bd8a29333868dd048e6de41f59f8ededb5b/init"
+
 # Flag to track usage of raid (needed to check for mdadm existence)
 USED_RAID=false
 # Flag to track usage of luks (needed to check for cryptsetup existence)
