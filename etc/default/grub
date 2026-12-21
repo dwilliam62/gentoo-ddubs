@@ -16,7 +16,7 @@ GRUB_DISTRIBUTOR="Gentoo"
 #GRUB_CMDLINE_LINUX_DEFAULT=""
 
 # Graphics and theme
-GRUB_THEME="/boot/grub/themes/gentoo_glass/theme.txt"
+GRUB_THEME="/boot/grub/themes/gentoo_purple/theme.txt"
 GRUB_GFXMODE=auto
 #GRUB_GFXPAYLOAD_LINUX=keep
 
