@@ -2,6 +2,22 @@
 
 All notable changes to this project will be documented in this file.
 
+## Dec 2026
+
+- Added and overhauled `scripts/install-luciole.sh`
+  - Replaced hardcoded script with a robust management script for `gui-apps/luciole` from the GURU overlay
+  - Added `-h/--help`, `-i/--install-stable`, `-d/--daily-build`, `-s/--status`, and `-u/--uninstall`
+  - Automatically detects if the GURU repository is already enabled, installs `eselect-repository` if missing, and synchronizes overlay metadata
+  - Configures `package.accept_keywords` for stable release (`~amd64`) vs daily build (`**`) with automated backups via `lib/common.sh`
+  - Integrated `lib/common.sh` styling (colors, status icons, step logging) and privilege escalation via `need_root`
+- Portage configuration & dependency fixes for system updates
+  - Added `~amd64` keywords for `dev-libs/libuv` and `dev-libs/tree-sitter-diff` (required by `app-editors/neovim-0.13.0`)
+  - Added `~amd64` keyword for `dev-lang/zig-bin` (required by `x11-misc/ly-1.5.0::guru`)
+  - Enabled `dbus` USE flag on `net-wireless/wpa_supplicant` for NetworkManager WiFi support
+  - Unblocked world update slot conflicts, enabling smooth upgrades for Qt 6.12 (`gui-apps/quickshell`) and Go 1.27.4 packages
+- Updated GRUB theme
+  - Updated `GRUB_THEME` in `etc/default/grub` from `gentoo_glass` to `gentoo_purple`
+
 ## Nov 2026
 
 - Hardened `tui-installer` (vendored from `oddlama/gentoo-install`)
