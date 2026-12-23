@@ -52,6 +52,10 @@ readonly WAYBAR_ATOM="gui-apps/waybar"
 # Waybar release it was written against. A newer release means: re-check the
 # patch (emerge will fail loudly rather than drop it), then update this.
 readonly KNOWN_VERSION="0.15.0"
+# Waybar 0.16.0 fixes the reload path upstream: src/client.cpp passes
+# Gio::APPLICATION_NON_UNIQUE. The user patch is not needed there and fails
+# to apply, so this script removes it instead of writing it for 0.16.0+.
+readonly FIXED_UPSTREAM_VERSION="0.16.0"
 
 SCRIPT_DIR="${SCRIPT_DIR:-$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)}"
 # shellcheck disable=SC1091
@@ -98,6 +102,16 @@ waybar_version() {
 
 patch_installed() {
   [ -f "$PATCH_FILE" ]
+}
+
+version_ge() {
+  [ "$1" = "$2" ] || [ "$(printf '%s\n%s\n' "$1" "$2" | sort -V | tail -n1)" = "$1" ]
+}
+
+# Version of gui-apps/waybar that Portage would build now (best visible ebuild).
+target_version() {
+  portageq best_visible / gui-apps/waybar 2>/dev/null \
+    | sed -n 's|^gui-apps/waybar-\([0-9][0-9.]*\).*|\1|p' | head -n1
 }
 
 # True when the installed binary was built after the patch file was written.
@@ -159,9 +173,19 @@ rebuild() {
 }
 
 status() {
-  local version
+  local version target
   version="$(waybar_version)"
+  target="$(target_version)"
   say "waybar version:       ${version} (patch written for ${KNOWN_VERSION})"
+  if [ -n "$target" ] && version_ge "$target" "$FIXED_UPSTREAM_VERSION"; then
+    say "target version:       ${target} (reload fix is included upstream)"
+    if patch_installed; then
+      warn "user patch:           present (${PATCH_FILE}) - obsolete, it fails on ${target}; run this script with no arguments"
+    else
+      say "user patch:           absent - not needed for ${target}"
+    fi
+    return
+  fi
   if patch_installed; then
     say "user patch:           present (${PATCH_FILE})"
     if patch_built_in; then
@@ -241,7 +265,19 @@ main() {
   case "${1:-}" in
     "")
       require_root_for_patch
-      write_patch
+      local target
+      target="$(target_version)"
+      if [ -n "$target" ] && version_ge "$target" "$FIXED_UPSTREAM_VERSION"; then
+        if patch_installed; then
+          rm -f "$PATCH_FILE"
+          rmdir "$PATCH_DIR" 2>/dev/null || true
+          say "removed $PATCH_FILE (waybar ${target} fixes the reload crash upstream)"
+        else
+          note "waybar ${target} fixes the reload crash upstream; no user patch needed"
+        fi
+      else
+        write_patch
+      fi
       rebuild
       status
       say ""

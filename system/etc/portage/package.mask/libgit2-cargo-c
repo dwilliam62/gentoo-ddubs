@@ -1,1 +1,4 @@
->=dev-libs/libgit2-1.9.3
+# eza requires =dev-libs/libgit2-1.9* (slot 0/1.9).
+# wezterm and cargo-c require <dev-libs/libgit2-1.10.0.
+# Mask the 1.10+ and 2.x releases until those packages support them.
+>=dev-libs/libgit2-1.10.0

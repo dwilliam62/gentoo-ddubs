@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file.
 
 ## Dec 2026
 
+- `gui-apps/waybar` 0.16.0 now merges: the reload fix is upstream
+  - The 0.16.0 merge failed in `eapply_user`: the user patch `99-waybar-per-process-app-id.patch` (written for 0.15.0) no longer applies (`Hunk #1 FAILED at 3`, `Hunk #2 FAILED at 268`)
+  - Upstream 0.16.0 passes `Gio::APPLICATION_NON_UNIQUE` in `src/client.cpp`, which fixes the reload crash, so the patch is obsolete from 0.16.0 on
+  - `scripts/fix-waybar-reload-crash.sh` now checks the best visible Waybar version: on 0.16.0 or newer it removes the obsolete patch and rebuilds instead of writing it again; `--check` reports the obsolete patch
+  - `gentoo-waybar-issue.md` records the upstream fix and the failed merge
+- `dev-libs/libgit2` masked below 1.10.0 instead of below 1.9.3
+  - The old `package.mask/libgit2-cargo-c` line `>=dev-libs/libgit2-1.9.3` also masked the 1.9.x releases that eza and cargo-c need
+  - `>=dev-libs/libgit2-1.10.0` keeps 1.9.x (eza needs `=1.9*`; wezterm and cargo-c need `<1.10.0`) and blocks the skipped 2.0.0 update
 - Added and overhauled `scripts/install-luciole.sh`
   - Replaced hardcoded script with a robust management script for `gui-apps/luciole` from the GURU overlay
   - Added `-h/--help`, `-i/--install-stable`, `-d/--daily-build`, `-s/--status`, and `-u/--uninstall`

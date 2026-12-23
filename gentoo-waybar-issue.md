@@ -1,6 +1,10 @@
 # Waybar reload crash on Gentoo (SIGUSR2 aborts the bar)
 
-Status: **resolved locally** with a Portage user patch. No KooL dots change was made.
+Status: **fixed upstream in Waybar 0.16.0.** `src/client.cpp` now passes
+`Gio::APPLICATION_NON_UNIQUE`, so the user patch is not needed from 0.16.0 on.
+The 0.16.0 build failed in `eapply_user` because the patch is written for 0.15.0;
+the script now removes the patch when the best visible Waybar is 0.16.0 or newer.
+On 0.15.0 the Portage user patch is still the local fix. No KooL dots change was made.
 
 Affected host: `xps15` - Gentoo, Waybar 0.15.0 (`gui-apps/waybar::hyproverlay`), GLib 2.88.3.
 
@@ -214,8 +218,12 @@ The real bar was then started through the dots' own path
 
 - The patch is written against **Waybar 0.15.0** and rewrites a specific block of
   `src/client.cpp`. On a version bump, `eapply_user` will fail and the emerge will stop with
-  an error rather than silently dropping the fix. Re-check the block, update the patch, and
-  bump `KNOWN_VERSION` in the script.
+  an error rather than silently dropping the fix.
+- **Waybar 0.16.0 includes the upstream fix** (`Gio::APPLICATION_NON_UNIQUE` in
+  `src/client.cpp`, the fix for issue #2224). The patch is not needed from 0.16.0 on and does
+  not apply there. Running `sudo fix-waybar-reload-crash.sh` now removes the obsolete user
+  patch when the best visible Waybar is 0.16.0 or newer, then rebuilds. The failed
+  0.16.0 merge was this patch: `Hunk #1 FAILED at 3`, `Hunk #2 FAILED at 268`.
 - If upstream fixes the reload path (see issue #2224), remove the patch with
   `--remove`, rebuild, and confirm with `--test` that a second instance still survives.
 - `--check` warns when the installed Waybar version is not the one the patch was written for,
