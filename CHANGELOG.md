@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 
 ## Dec 2026
 
+- Added `scripts/sync-to-localhost.sh` to push Portage config updates from the repo snapshot to the live system
+  - Copies only files from `system/etc/portage` that differ from `/etc/portage`, leaves live-only files untouched, and never deletes configuration
+  - Changed files are backed up outside `/etc/portage` via `portage_backup_file` (default `/root/portage-backups`), so backups are not parsed as live config
+  - Supports `--dry-run`/`-n`, `--help`, and optional path filters relative to `/etc/portage` (for example `package.mask/llvm`); a full dry-run currently reports 47 differing files because the live host has drifted from the snapshot
+  - Used to sync `package.mask/libgit2-cargo-c`, `package.mask/llvm`, and `package.use/llvm-core` to the host; `package.accept_keywords/zig` already matched
 - Added `dev-lang/zig-bin` 0.17.1 via `system/etc/portage/package.accept_keywords/zig`
   - New file: `dev-lang/zig-bin ~amd64`. `x11-misc/ly-1.5.0::guru` needs the package, and `~amd64` is needed because 0.17.1 is not marked stable
   - `emerge -pv dev-lang/zig-bin` now resolves to `dev-lang/zig-bin-0.17.1:0.17`; `0.15.2:0.15` is still installed, so both slots coexist
@@ -32,6 +37,8 @@ All notable changes to this project will be documented in this file.
   - Unblocked world update slot conflicts, enabling smooth upgrades for Qt 6.12 (`gui-apps/quickshell`) and Go 1.27.4 packages
 - Updated GRUB theme
   - Updated `GRUB_THEME` in `etc/default/grub` from `gentoo_glass` to `gentoo_purple`
+  - Installed `/boot/grub/themes/gentoo_purple` on the host as a purple variant of `gentoo_glass` (purple-shifted gradient/logo, purple selection borders, `#7d4fbf` title/countdown text)
+  - Updated only the `GRUB_THEME` line in the live `/etc/default/grub` and regenerated `/boot/grub/grub.cfg`; other host GRUB settings were preserved and both files were backed up
 
 ## Nov 2026
 
