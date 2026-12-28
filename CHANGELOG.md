@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 
 ## Dec 2026
 
+- Fixed the `libclc` 23 / `mesa_clc` 22 dependency conflict
+  - `dev-util/mesa_clc-26.2.7` (and `media-libs/mesa` 26.x) support LLVM up to 22 and require `=llvm-runtimes/libclc-22*`
+  - `llvm-runtimes/libclc` is unslotted (`SLOT=0`), so the visible `libclc-23.1.6` could only replace `libclc-22.1.8`, which Portage skipped with a conflict warning on every `@world` update
+  - `package.mask/llvm` now masks `>=llvm-runtimes/libclc-23` instead of the stale `>=llvm-core/libclc-22` (category was renamed upstream), keeping `libclc-22` until mesa supports LLVM 23
+  - `package.use/llvm-core` no longer sets `llvm_slot_21` on `llvm-runtimes/libclc`; libclc has no `llvm_slot_*` USE flags and its LLVM version follows the package version
 - `gui-apps/waybar` 0.16.0 now merges: the reload fix is upstream
   - The 0.16.0 merge failed in `eapply_user`: the user patch `99-waybar-per-process-app-id.patch` (written for 0.15.0) no longer applies (`Hunk #1 FAILED at 3`, `Hunk #2 FAILED at 268`)
   - Upstream 0.16.0 passes `Gio::APPLICATION_NON_UNIQUE` in `src/client.cpp`, which fixes the reload crash, so the patch is obsolete from 0.16.0 on

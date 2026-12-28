@@ -1,1 +1,3 @@
->=llvm-core/libclc-22
+# mesa and mesa_clc 26.x support LLVM up to 22 only, and libclc is unslotted
+# (SLOT=0), so libclc 23 would replace the libclc-22 that mesa_clc requires.
+>=llvm-runtimes/libclc-23

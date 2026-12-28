@@ -1,2 +1,2 @@
-# move llvm-core/libclc llvm-runtimes/libclc
-llvm-runtimes/libclc llvm_slot_21
+# llvm-runtimes/libclc is unslotted and has no llvm_slot_* USE flags.
+# Its LLVM version follows the package version; see package.mask/llvm.
