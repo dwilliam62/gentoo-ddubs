@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 
 ## Dec 2026
 
+- Fixed fastfetch image logo support
+  - An update rebuilt `app-misc/fastfetch-2.70.0` without the `imagemagick` USE flag, so image logo configs failed with `JsonConfig Error (logo.type): Image logo types are not supported because Fastfetch was built without image logo support`
+  - The 2.70.0 ebuild passes `-DENABLE_IMAGE_LOGO=$(usex imagemagick)`, so image logos require `USE=imagemagick`; the flag was never in `package.use`, so an autounmask flag was lost on the next update
+  - Added `system/etc/portage/package.use/fastfetch` with `app-misc/fastfetch imagemagick`
+  - Added `scripts/fix-fastfetch-image.sh` for other Gentoo systems: writes the `package.use` entry, rebuilds fastfetch, and verifies a `kitty-direct` logo loads (`--check` reports status)
 - Added `scripts/sync-to-localhost.sh` to push Portage config updates from the repo snapshot to the live system
   - Copies only files from `system/etc/portage` that differ from `/etc/portage`, leaves live-only files untouched, and never deletes configuration
   - Changed files are backed up outside `/etc/portage` via `portage_backup_file` (default `/root/portage-backups`), so backups are not parsed as live config

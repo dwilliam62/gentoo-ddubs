@@ -1,0 +1,7 @@
+# fastfetch image logo support (kitty, kitty-direct, iterm, sixel, ...).
+# The 2.70.0 ebuild sets -DENABLE_IMAGE_LOGO=$(usex imagemagick); without this
+# flag fastfetch aborts with:
+#   JsonConfig Error (logo.type): Image logo types are not supported because
+#   Fastfetch was built without image logo support
+# Newer ebuilds (2.72+) always enable image logos; the flag is harmless there.
+app-misc/fastfetch imagemagick
