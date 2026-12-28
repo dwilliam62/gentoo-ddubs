@@ -4,6 +4,9 @@ All notable changes to this project will be documented in this file.
 
 ## Dec 2026
 
+- Added `dev-lang/zig-bin` 0.17.1 via `system/etc/portage/package.accept_keywords/zig`
+  - New file: `dev-lang/zig-bin ~amd64`. `x11-misc/ly-1.5.0::guru` needs the package, and `~amd64` is needed because 0.17.1 is not marked stable
+  - `emerge -pv dev-lang/zig-bin` now resolves to `dev-lang/zig-bin-0.17.1:0.17`; `0.15.2:0.15` is still installed, so both slots coexist
 - Fixed the `libclc` 23 / `mesa_clc` 22 dependency conflict
   - `dev-util/mesa_clc-26.2.7` (and `media-libs/mesa` 26.x) support LLVM up to 22 and require `=llvm-runtimes/libclc-22*`
   - `llvm-runtimes/libclc` is unslotted (`SLOT=0`), so the visible `libclc-23.1.6` could only replace `libclc-22.1.8`, which Portage skipped with a conflict warning on every `@world` update
@@ -25,7 +28,6 @@ All notable changes to this project will be documented in this file.
   - Integrated `lib/common.sh` styling (colors, status icons, step logging) and privilege escalation via `need_root`
 - Portage configuration & dependency fixes for system updates
   - Added `~amd64` keywords for `dev-libs/libuv` and `dev-libs/tree-sitter-diff` (required by `app-editors/neovim-0.13.0`)
-  - Added `~amd64` keyword for `dev-lang/zig-bin` (required by `x11-misc/ly-1.5.0::guru`)
   - Enabled `dbus` USE flag on `net-wireless/wpa_supplicant` for NetworkManager WiFi support
   - Unblocked world update slot conflicts, enabling smooth upgrades for Qt 6.12 (`gui-apps/quickshell`) and Go 1.27.4 packages
 - Updated GRUB theme
