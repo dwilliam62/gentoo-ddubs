@@ -4,6 +4,33 @@ All notable changes to this project will be documented in this file.
 
 ## Dec 2026
 
+- Added `scripts/set-default-filemgr.sh` to manage default file manager settings
+  - Supports `thunar`, `nautilus`, `files` (GNOME Files alias), `dolphy`/`dolphin`, `luciole`, and `yazi`
+  - Added `-h/--help` for usage instructions and `-l/--list` to inspect current settings and view installation status across all supported file managers
+  - Validates that the selected file manager is installed before applying changes, automatically installing missing packages via `sudo emerge -av` or helper scripts (`install-luciole.sh` / `update-yazi.sh`)
+  - Configures XDG default MIME associations (`inode/directory` and `application/x-directory`) via `xdg-mime` and updates `~/.config/mimeapps.list`
+  - Updates Hyprland `$files` assignment in `~/.config/hypr/UserConfigs/01-UserDefaults.conf`
+  - Generates `~/.local/share/applications/yazi.desktop` when configuring Yazi to ensure terminal file manager integration
+  - Integrates with `xdg-desktop-portal`: sets `org.freedesktop.impl.portal.FileChooser=luciole;gtk` in `~/.config/xdg-desktop-portal/portals.conf` when Luciole is chosen, and restores `gtk` when switching to other file managers
+- Added image, video thumbnailing, and archive packages to default install in `scripts/gentoo-install-hyprland.sh`
+  - Added `media-video/ffmpegthumbnailer` for video filmstrip thumbnails
+  - Added `app-arch/7zip` for encrypted 7z archive support
+  - Added `gui-libs/gdk-pixbuf-loader-webp` for WebP image support
+  - Added `media-libs/libavif` and enabled `USE="gdk-pixbuf"` in `ensure_use_flags()` (`/etc/portage/package.use/hyprland-qt`) for AVIF image loader support
+- Hardened system configuration against update overwrite and config drift
+  - Migrated `/etc/sudoers` privilege rules to drop-in file `system/etc/sudoers.d/10-custom` (`%wheel` and `dwilliams` `NOPASSWD: ALL` with `0440` permissions)
+    - Replaced main `/etc/sudoers` with clean upstream stock that includes `@includedir /etc/sudoers.d` and updated LLVM toolchain secure_path (`/usr/lib/llvm/{20..23}/bin`)
+    - Prevents future `app-admin/sudo` updates from triggering interactive `._cfg0000_sudoers` conflict prompts or risking permission loss
+  - Added systemd logind lid-switch drop-in override (`system/etc/systemd/logind.conf.d/00-lid-ignore.conf`)
+    - Explicitly sets `HandleLidSwitch=ignore`, `HandleLidSwitchExternalPower=ignore`, and `HandleLidSwitchDocked=ignore`
+    - Replaced main `/etc/systemd/logind.conf` with clean stock upstream, permanently preventing `sys-apps/systemd` upgrades from attempting to revert laptop lid close to sleep/suspend
+  - Preserved customized GRUB configuration in `system/etc/default/grub`
+    - Retained saved default entry (`GRUB_DEFAULT=saved`, `GRUB_SAVEDEFAULT=true`), 12-second menu timeout, and `GRUB_DISABLE_BOOTNEXT=true` while pruning stale `._cfg0000_grub` files
+  - Added `system/etc/portage/package.use/papers` with `>=app-text/papers-51.1 introspection`
+    - Satisfies `gnome-extra/sushi-51.3` (previewer for `gnome-base/nautilus`) dependency requirements and removed obsolete `._cfg0000_zz-autounmask`
+  - Updated helper and maintenance scripts:
+    - `scripts/gentoo-install-hyprland.sh`: Added `ensure_sudoers_dropin` and `ensure_logind_lid_ignore` to automatically establish `/etc/sudoers.d` and `/etc/systemd/logind.conf.d` drop-ins during bootstrap
+    - `scripts/sync-from-vm.sh` and `scripts/sync-gentoo-cfg.sh`: Extended system snapshot routines to capture `/etc/sudoers.d`, `/etc/sudoers`, `/etc/default/grub`, and `/etc/systemd/logind.conf.d`
 - Fixed fastfetch image logo support
   - An update rebuilt `app-misc/fastfetch-2.70.0` without the `imagemagick` USE flag, so image logo configs failed with `JsonConfig Error (logo.type): Image logo types are not supported because Fastfetch was built without image logo support`
   - The 2.70.0 ebuild passes `-DENABLE_IMAGE_LOGO=$(usex imagemagick)`, so image logos require `USE=imagemagick`; the flag was never in `package.use`, so an autounmask flag was lost on the next update

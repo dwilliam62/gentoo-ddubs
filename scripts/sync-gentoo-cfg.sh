@@ -113,12 +113,19 @@ SYS_CONFIGS=(
   "/etc/resolv.conf"
   "/etc/profile"
   "/etc/environment"
+  "/etc/default/grub"
+  "/etc/sudoers"
 )
 for cfg in "${SYS_CONFIGS[@]}"; do
   if [[ -e "$cfg" ]]; then
     rsync_cmd "$cfg" "${SYSTEM_DIR}${cfg}" || true
   fi
 done
+
+# Sync sudoers.d
+if [[ -d /etc/sudoers.d ]]; then
+  rsync_cmd /etc/sudoers.d/ "${SYSTEM_DIR}/etc/sudoers.d/" || true
+fi
 
 # Sync kernel config
 log_msg ""

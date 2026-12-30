@@ -63,6 +63,7 @@ scripts/
   gemtoo-install-hyprland.sh  # Installs current HL and needed packages
   gentoo-cfg-backup.sh        # Simple backup script for current config
   post-install-cleanup.sh      # optional script to cleanup tarballs, etc
+  set-default-filemgr.sh       # set default file manager (thunar, nautilus, dolphy, luciole, yazi)
   set-default-pointer-theme    # sets cursor to Adwaita others get HL logo
   update.sh                    # Update gentoo (supports --skip-quickshell)
 

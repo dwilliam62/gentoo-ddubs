@@ -203,6 +203,8 @@ media-libs/libcanberra alsa pulseaudio
 # gdk-pixbuf JPEG loaders (for rofi/thumbnailing)
 x11-libs/gdk-pixbuf jpeg
 xfce-base/tumbler jpeg
+# AVIF image loader for gdk-pixbuf (thumbnails/wallpapers)
+media-libs/libavif gdk-pixbuf
 # swaync (GTK4) requirements
 >=gui-libs/gtk-4.20.3-r2 wayland
 >=gui-libs/gtk4-layer-shell-1.1.1-r1 vala introspection
@@ -550,6 +552,61 @@ EOF
   if command -v gsettings >/dev/null 2>&1; then
     gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark' >/dev/null 2>&1 || true
     gsettings set org.gnome.desktop.interface gtk-theme 'Adwaita-dark' >/dev/null 2>&1 || true
+  fi
+}
+
+ensure_sudoers_dropin() {
+  echo "[INFO] Ensuring sudoers drop-in configuration for wheel group in /etc/sudoers.d"
+  local sudoers_d="/etc/sudoers.d"
+  local dropin="${sudoers_d}/10-custom"
+
+  sudo mkdir -p "$sudoers_d"
+  sudo chmod 0750 "$sudoers_d"
+
+  if [[ ! -f "$dropin" ]]; then
+    local content
+    content=$(cat <<'EOF'
+%wheel ALL=(ALL:ALL) NOPASSWD: ALL
+EOF
+)
+    printf '%s\n' "$content" | sudo tee "$dropin" >/dev/null
+    sudo chmod 0440 "$dropin"
+    if command -v visudo >/dev/null 2>&1; then
+      if ! sudo visudo -cf "$dropin" >/dev/null 2>&1; then
+        echo "[WARN] Sudoers drop-in syntax validation failed; removing $dropin"
+        sudo rm -f "$dropin"
+        return 1
+      fi
+    fi
+    echo "[OK] Installed sudoers drop-in: $dropin"
+  else
+    echo "[OK] Sudoers drop-in already exists: $dropin"
+  fi
+}
+
+ensure_logind_lid_ignore() {
+  echo "[INFO] Ensuring systemd-logind lid switch drop-in (/etc/systemd/logind.conf.d/00-lid-ignore.conf)"
+  local logind_d="/etc/systemd/logind.conf.d"
+  local dropin="${logind_d}/00-lid-ignore.conf"
+
+  sudo mkdir -p "$logind_d"
+  if [[ ! -f "$dropin" ]]; then
+    local content
+    content=$(cat <<'EOF'
+[Login]
+HandleLidSwitch=ignore
+HandleLidSwitchExternalPower=ignore
+HandleLidSwitchDocked=ignore
+EOF
+)
+    printf '%s\n' "$content" | sudo tee "$dropin" >/dev/null
+    sudo chmod 0644 "$dropin"
+    if command -v systemctl >/dev/null 2>&1 && systemctl is-active --quiet systemd-logind 2>/dev/null; then
+      sudo systemctl restart systemd-logind || true
+    fi
+    echo "[OK] Installed logind lid drop-in: $dropin"
+  else
+    echo "[OK] Logind lid drop-in already exists: $dropin"
   fi
 }
 
@@ -1039,6 +1096,7 @@ configure_flatpak_flathub() {
 }
 
 HYPR_PACKAGES=(
+  app-arch/7zip
   app-crypt/gcr
   # app-misc/app2unit   # need find source for this
   app-misc/fastfetch
@@ -1074,6 +1132,7 @@ HYPR_PACKAGES=(
   gui-apps/wlr-randr
   gui-apps/wl-clipboard
   gui-apps/waypaper
+  gui-libs/gdk-pixbuf-loader-webp
   gui-libs/hyprcursor::hyproverlay
   gui-libs/xdg-desktop-portal
   gui-libs/xdg-desktop-portal-gtk
@@ -1082,7 +1141,9 @@ HYPR_PACKAGES=(
   gui-libs/hyprland-qt-support
   gui-libs/hyprland-guiutils
   gui-wm/hyprland::hyproverlay
+  media-libs/libavif
   media-sound/cava
+  media-video/ffmpegthumbnailer
   media-video/pipewire
   media-video/wireplumber
   media-libs/alsa-lib
@@ -1182,6 +1243,8 @@ ensure_use_flags
 ensure_overlay_keywords
 ensure_video_cards
 ensure_gentoo_rsync_repo
+ensure_sudoers_dropin
+ensure_logind_lid_ignore
 ensure_hyproverlay_repo
 ensure_grub_bootloader_when_efi_manager_detected
 ensure_pamixer_cxx17_fix

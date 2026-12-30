@@ -1,0 +1,2 @@
+%wheel ALL=(ALL:ALL) NOPASSWD: ALL
+dwilliams ALL=(ALL:ALL) NOPASSWD: ALL

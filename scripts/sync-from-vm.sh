@@ -3,7 +3,7 @@ set -euo pipefail
 
 # Sync user dotfiles from this VM back into the repo.
 # - Mirrors selected ~/.config subtrees and ~/.dwm into dotfiles/home/*
-# - Optionally captures system snapshot (/etc/portage, fstab, locale, world, kernel .config)
+# - Optionally captures system snapshot (/etc/portage, fstab, locale, world, kernel .config, sudoers, grub, logind)
 # - Refreshes docs (emerge-info, eselect-profile, uname)
 #
 # Usage:
@@ -107,6 +107,22 @@ if [ "$include_system" = "true" ]; then
   [ -f /var/lib/portage/world ] && install -m 644 /var/lib/portage/world "$sys/var/lib/portage/world" || true
   # kernel config
   [ -f /usr/src/linux/.config ] && install -m 644 /usr/src/linux/.config "$sys/usr/src/linux/.config" || true
+  # default/grub
+  if [ -f /etc/default/grub ]; then
+    mkdir -p "$sys/etc/default"
+    install -m 644 /etc/default/grub "$sys/etc/default/grub" || true
+  fi
+  # sudoers and sudoers.d
+  [ -f /etc/sudoers ] && install -m 440 /etc/sudoers "$sys/etc/sudoers" || true
+  if [ -d /etc/sudoers.d ]; then
+    mkdir -p "$sys/etc/sudoers.d"
+    rsync -a --delete $dry_run /etc/sudoers.d/ "$sys/etc/sudoers.d/" || true
+  fi
+  # systemd/logind.conf.d
+  if [ -d /etc/systemd/logind.conf.d ]; then
+    mkdir -p "$sys/etc/systemd/logind.conf.d"
+    rsync -a --delete $dry_run /etc/systemd/logind.conf.d/ "$sys/etc/systemd/logind.conf.d/" || true
+  fi
 fi
 
 say "Done. Review changes with: git --no-pager status && git --no-pager diff"
