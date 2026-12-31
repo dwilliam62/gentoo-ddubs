@@ -16,7 +16,7 @@ OXWM_CONFIG_DIR="${OXWM_CONFIG_DIR:-${TARGET_HOME}/.config/oxwm}"
 OXWM_DESKTOP_DIR="${OXWM_DESKTOP_DIR:-/usr/share/xsessions}"
 OXWM_APPLICATIONS_DIR="${OXWM_APPLICATIONS_DIR:-/usr/share/applications}"
 
-ZIG_REQUIRED_VERSION="${ZIG_REQUIRED_VERSION:-0.16.0}"
+ZIG_REQUIRED_VERSION="${ZIG_REQUIRED_VERSION:-0.17.1}"
 ZIG_INSTALL_ROOT="${ZIG_INSTALL_ROOT:-/opt/zig}"
 ZIG_TOOLCHAIN_DIR="${ZIG_INSTALL_ROOT}/${ZIG_REQUIRED_VERSION}"
 ZIG_TOOLCHAIN_BIN="${ZIG_TOOLCHAIN_DIR}/zig"
@@ -58,7 +58,7 @@ for arg in "$@"; do
   case "${arg}" in
     --update-only) UPDATE_ONLY=true ;;
     --skip-deps) SKIP_DEPS=true ;;
-    --help|-h)
+    --help | -h)
       print_help
       exit 0
       ;;
@@ -235,8 +235,8 @@ zig_download_triplet() {
   esac
 
   case "${arch}" in
-    x86_64|amd64) arch="x86_64" ;;
-    aarch64|arm64) arch="aarch64" ;;
+    x86_64 | amd64) arch="x86_64" ;;
+    aarch64 | arm64) arch="aarch64" ;;
     riscv64) arch="riscv64" ;;
     *)
       die "Unsupported architecture for automatic Zig install: ${arch}"

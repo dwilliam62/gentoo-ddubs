@@ -105,11 +105,13 @@ build_oxwm() {
   local build_user
   build_user="$(oxwm_build_user)"
   say "Building OXWM (zig build -Doptimize=ReleaseFast)..."
-  local zig_bin="/opt/zig/0.16.0/zig"
-  if [[ ! -x "$zig_bin" ]]; then
-    zig_bin="$(command -v zig || true)"
+  local zig_bin=""
+  if command -v zig >/dev/null 2>&1; then
+    zig_bin="$(command -v zig)"
+  elif [[ -x "/opt/zig-bin-0.17.1/zig" ]]; then
+    zig_bin="/opt/zig-bin-0.17.1/zig"
   fi
-  if [[ -z "$zig_bin" ]]; then
+  if [[ -z "$zig_bin" || ! -x "$zig_bin" ]]; then
     say "WARN: zig not found; skipping OXWM build."
     return 0
   fi
