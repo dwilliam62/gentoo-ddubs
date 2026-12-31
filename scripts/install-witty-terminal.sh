@@ -491,42 +491,37 @@ do_install() {
 }
 
 main() {
+  local orig_args=("$@")
   local action=""
   local dry_run=0
   local force=0
 
-  while [ $# -gt 0 ]; do
-    case "$1" in
+  for arg in "$@"; do
+    case "$arg" in
       -h | --help)
         print_usage
         exit 0
         ;;
       -i | --install)
         action="install"
-        shift
         ;;
       -u | --update)
         action="update"
-        shift
         ;;
       -r | --remove | --uninstall)
         action="remove"
-        shift
         ;;
       -s | --status)
         action="status"
-        shift
         ;;
       -d | --dry-run)
         dry_run=1
-        shift
         ;;
       -f | --force)
         force=1
-        shift
         ;;
       *)
-        log_err "Unknown argument: $1"
+        log_err "Unknown argument: $arg"
         printf '\n' >&2
         print_usage >&2
         exit 2
@@ -540,13 +535,13 @@ main() {
       ;;
     remove)
       if [ "$dry_run" -eq 0 ]; then
-        need_root "$@"
+        need_root "${orig_args[@]}"
       fi
       remove_witty "$dry_run"
       ;;
     install | update)
       if [ "$dry_run" -eq 0 ]; then
-        need_root "$@"
+        need_root "${orig_args[@]}"
       fi
       do_install "$dry_run" "$force"
       ;;
