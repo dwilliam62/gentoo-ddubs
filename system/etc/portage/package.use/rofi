@@ -1,1 +1,2 @@
 x11-misc/rofi X wayland
+>=x11-libs/pango-1.57.1 X

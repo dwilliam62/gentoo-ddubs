@@ -1,5 +1,0 @@
-# /etc/portage/package.use/ghostty
-x11-libs/cairo X aqua
-dev-python/pycairo X
-
-

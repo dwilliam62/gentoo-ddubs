@@ -1,1 +1,2 @@
-media-gfx/imagemagick X png jpeg svg pango fontconfig truetype tiff webp lcms xml
+media-gfx/imagemagick jpeg png freetype
+media-gfx/imagemagick freetype

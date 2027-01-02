@@ -1,0 +1,16 @@
+# Contour's ebuild requires qtbase[opengl] and links the C++ Qt6::Multimedia API.
+# qtdeclarative and qtmultimedia carry "opengl=" USE dependencies on qtbase, so
+# they must match. Contour uses no Multimedia/Qt5Compat QML modules, so those
+# flags (and qtquick3d, which qtmultimedia[qml] would pull in) are omitted.
+# Rendering is OpenGL; Vulkan is not added here (global USE still applies).
+# qml and vulkan are not negated on purpose:
+#  - /etc/portage/package.use/qtmultimedia and .../quickshell enable qml;
+#    quickshell uses Qt5Compat QML, so forcing -qml would break it.
+#  - gui-apps/quickshell hard-requires qtbase[vulkan] in its ebuild (it has no
+#    vulkan USE flag), so qtbase cannot be rebuilt with -vulkan while it is
+#    installed.
+# zlib[minizip] is required by the installed virtual/minizip package.
+dev-qt/qtbase opengl
+dev-qt/qtdeclarative opengl
+dev-qt/qtmultimedia opengl
+sys-libs/zlib minizip

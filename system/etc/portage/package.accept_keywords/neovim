@@ -1,0 +1,4 @@
+app-editors/neovim ~amd64
+dev-lua/luv ~amd64
+dev-libs/libuv ~amd64
+dev-libs/tree-sitter-diff ~amd64

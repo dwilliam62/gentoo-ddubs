@@ -1,0 +1,4 @@
+# Mask dev-cpp/glaze 8.x:
+# Hyprland 0.56.x CMake strictly requires glaze version 7...<8.
+# Glaze 8 causes CMake FetchContent to attempt network downloads during emerge.
+>=dev-cpp/glaze-8

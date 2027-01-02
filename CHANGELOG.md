@@ -2,6 +2,22 @@
 
 All notable changes to this project will be documented in this file.
 
+## Jan 2027
+
+- Created `AGENTS.md` with guidelines and operating protocols for AI agents
+  - Codified mandatory rule to automatically sync `/etc/portage` changes with `~/gentoo-ddubs/system/etc/portage` (excluding `gnupg/` keys and backup files)
+  - Codified mandatory rule to prompt the user before syncing any `/etc` changes outside of `/etc/portage` to `system/etc`
+  - Codified rules for ongoing `CHANGELOG.md` updates and commit discipline
+  - Documented repository architecture, Portage configuration best practices, and script development standards
+- Synchronized `system/etc/portage` with host `/etc/portage` configuration
+  - Synced `make.conf` (restored host optimizations `-march=x86-64-v3`, binhost configuration, and `VIDEO_CARDS="virgl intel i915"`)
+  - Synced granular `package.accept_keywords` files (`contour`, `edgets`, `guru`, `hyproverlay`, `kernel`, `libgit2`, `luciole`, `neovim`, `tree-sitter-markdown-inline`, `yazi`, `zig`, `zz-misc-gentoo`)
+  - Synced `package.use`, `package.mask`, `package.unmask`, `package.env`, `package.keywords`, `binrepos.conf`, `repos.conf`, and `savedconfig`
+  - Cleaned up obsolete entries, removed stale mask/use files, and pruned repository test artifacts
+- Resolved Neovim 0.13.0 and luv 1.53.0.1 dependency masking blockers
+  - Added `dev-libs/libuv ~amd64` and `dev-libs/tree-sitter-diff ~amd64` to `package.accept_keywords/neovim`
+  - Verified dependency resolution resolves with zero backtracking and unblocks Neovim updates
+
 ## Dec 2026
 
 - Added `scripts/set-default-filemgr.sh` to manage default file manager settings

@@ -1,5 +1,1 @@
-sys-kernel/linux-firmware @BINARY-REDISTRIBUTABLE
-app-editors/vscode Microsoft-vscode
-www-client/google-chrome google-chrome
-net-im/discord all-rights-reserved
-
+sys-kernel/linux-firmware linux-fw-redistributable no-source-code

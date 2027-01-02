@@ -1,0 +1,17 @@
+# required by gui-apps/quickshell-0.3.0::guru[crash-handler]
+# required by @selected
+# required by @world (argument)
+>=dev-cpp/cpptrace-1.0.4-r1 unwind
+# required by gui-apps/waypaper-2.9::guru
+# required by gui-apps/waypaper (argument)
+>=dev-python/imageio-2.37.4 python_targets_python3_13
+# required by gui-apps/waypaper-2.9::guru
+# required by gui-apps/waypaper (argument)
+>=dev-python/imageio-ffmpeg-0.6.0 python_targets_python3_13
+# required by gui-apps/waypaper-2.9::guru
+# required by gui-apps/waypaper (argument)
+>=dev-python/screeninfo-0.8.1 python_targets_python3_13
+dev-python/pillow python_targets_python3_13
+dev-python/platformdirs python_targets_python3_13
+dev-python/installer python_targets_python3_13
+dev-python/gpep517 python_targets_python3_13

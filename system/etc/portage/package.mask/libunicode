@@ -1,0 +1,2 @@
+# Contour 0.6.1 is incompatible with libunicode-0.8.0+ due to grapheme_segmenter API change
+>=media-libs/libunicode-0.8.0
